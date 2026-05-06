@@ -1,0 +1,9 @@
+{
+  "target_languages": [
+    {
+      "code": "es",
+      "name": "Spanish",
+      "direction": "ltr"
+    }
+  ]
+}

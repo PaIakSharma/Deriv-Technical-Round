@@ -1,0 +1,20 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(pip --version)",
+      "Bash(python -m pip install -q -r requirements.txt)",
+      "Bash(python -c \"import requests, bs4, dotenv, lxml; print\\('deps ok'\\); print\\(requests.__version__, bs4.__version__\\)\")",
+      "Bash(python -c \"from pipeline.config import load_config; c = load_config\\('.'\\); print\\(len\\(c.pages\\), 'pages,', [l.code for l in c.languages]\\)\")",
+      "Bash(python -c \"import os; print\\('KEY_PRESENT' if os.getenv\\('OPENROUTER_API_KEY'\\) else 'KEY_MISSING'\\)\")",
+      "Bash(python -c ' *)",
+      "Bash(python run.py --max-pages 2 --max-segments-per-page 25 --no-llm-qa)",
+      "PowerShell(python -c \"import requests, bs4, lxml; print\\('deps OK'\\)\")",
+      "PowerShell(python run.py --max-pages 2 --no-llm-qa)",
+      "Bash(python *)",
+      "PowerShell(python _diagnose.py)",
+      "PowerShell(python _diagnose2.py)",
+      "PowerShell(python _diag_qa.py)",
+      "PowerShell(Remove-Item *)"
+    ]
+  }
+}
