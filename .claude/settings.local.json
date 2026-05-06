@@ -14,7 +14,9 @@
       "PowerShell(python _diagnose.py)",
       "PowerShell(python _diagnose2.py)",
       "PowerShell(python _diag_qa.py)",
-      "PowerShell(Remove-Item *)"
+      "PowerShell(Remove-Item *)",
+      "Bash(powershell -Command \"Get-Process python -ErrorAction SilentlyContinue | Select-Object Id, StartTime, CPU | Format-Table -AutoSize\")",
+      "Bash(tee run_output.log)"
     ]
   }
 }

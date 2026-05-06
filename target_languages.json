@@ -1,8 +1,13 @@
 {
   "target_languages": [
     {
-      "code": "es",
-      "name": "Spanish",
+      "code": "ar",
+      "name": "Arabic",
+      "direction": "rtl"
+    },
+    {
+      "code": "ms",
+      "name": "Bahasa Malaysia",
       "direction": "ltr"
     }
   ]

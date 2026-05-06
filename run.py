@@ -85,6 +85,22 @@ def stage_log(stage: str, msg: str = "") -> None:
     print(f"[{stage:<32}] {msg}")
 
 
+def write_translation_artifact(language, segments: list[dict], status: str = "in_progress") -> str:
+    """Write the per-language translation artifact, including partial progress."""
+    ensure_dir(f"translations/{language.code}")
+    path = f"translations/{language.code}/translations.json"
+    write_json(path, {
+        "language_code": language.code,
+        "language_name": language.name,
+        "direction": language.direction,
+        "generated_at": now_iso(),
+        "status": status,
+        "segment_count": len(segments),
+        "segments": segments,
+    })
+    return path
+
+
 def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv)
     root = Path(args.repo_root).resolve()
@@ -202,8 +218,8 @@ def main(argv: list[str] | None = None) -> int:
     sm.advance_to("SEGMENTS_DEDUPED_OR_CACHE_CHECKED",
                   f"{len(unique_sources)} unique sources for translation")
 
-    # ---------------- TRANSLATION_COMPLETE -----------------------------------
-    banner("TRANSLATION_COMPLETE")
+    # ---------------- TRANSLATION --------------------------------------------
+    banner("TRANSLATION")
     translations_per_lang: dict[str, list[dict]] = {}
     segments_by_id = {s["segment_id"]: s for s in all_segments}
     seg_first_id_for_source = {s["source_text"]: s["segment_id"]
@@ -215,6 +231,9 @@ def main(argv: list[str] | None = None) -> int:
         lang_results = []
         unique_count = 0
         cached_count = 0
+        artifact_path = write_translation_artifact(lang, lang_results)
+        stage_log("TRANSLATION",
+                  f"{lang.code}: started; writing progress to {artifact_path}")
         for source_text, seg_ids in unique_sources.items():
             # use the first segment that has this source as the canonical prep
             canonical_id = seg_ids[0]
@@ -250,22 +269,23 @@ def main(argv: list[str] | None = None) -> int:
                     "output_tokens": tr.output_tokens,
                     "error": tr.error,
                 })
+            if unique_count == 1 or unique_count % 10 == 0:
+                write_translation_artifact(lang, lang_results)
+                cache.save()
+                stage_log("TRANSLATION",
+                          f"{lang.code}: {unique_count}/{len(unique_sources)} unique sources processed; "
+                          f"{len(lang_results)} segment records written")
         translations_per_lang[lang.code] = lang_results
-        ensure_dir(f"translations/{lang.code}")
-        write_json(f"translations/{lang.code}/translations.json", {
-            "language_code": lang.code,
-            "language_name": lang.name,
-            "direction": lang.direction,
-            "generated_at": now_iso(),
-            "segments": lang_results,
-        })
-        stage_log("TRANSLATION_COMPLETE",
+        write_translation_artifact(lang, lang_results, status="complete")
+        cache.save()
+        stage_log("TRANSLATION",
                   f"{lang.code}: {unique_count} unique sources translated "
                   f"({cached_count} from cache); {len(lang_results)} segment records written")
 
     metrics.translate_latency_ms_total = int((time.time() - t_translate0) * 1000)
     cache.save()
     metrics.cache_hit_rate = cache.hit_rate
+    banner("TRANSLATION_COMPLETE")
     sm.advance_to("TRANSLATION_COMPLETE",
                   f"{sum(len(v) for v in translations_per_lang.values())} translation records")
 
